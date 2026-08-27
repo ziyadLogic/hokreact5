@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Latihan 3: Counter dengan Context dan useReducer</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.development.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.development.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #f5f5f7;
+    color: #1c1c1e;
+  }
+  .app {
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 48px 24px;
+    text-align: center;
+  }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p.desc { opacity: 0.65; font-size: 14px; margin: 0 0 24px; }
+  .count-display {
+    font-size: 56px;
+    font-weight: 700;
+    margin: 24px 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  button {
+    font-size: 20px;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    font-weight: 700;
+    background: #1c1c1e;
+    color: #fff;
+  }
+  button.reset {
+    width: auto;
+    height: auto;
+    border-radius: 8px;
+    padding: 12px 20px;
+    font-size: 14px;
+    background: transparent;
+    color: #d70015;
+    border: 1px solid #d70015;
+  }
+  .panel {
+    margin-top: 28px;
+    background: #fff;
+    border: 1px solid #e0e0e5;
+    border-radius: 10px;
+    padding: 16px;
+    font-size: 13px;
+    text-align: left;
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { createContext, useContext, useReducer } = React;
+
+// 1. Reducer: mendefinisikan semua kemungkinan aksi terhadap state counter
+const initialState = { count: 0 };
+
+function counterReducer(state, action) {
+  switch (action.type) {
+    case 'increment':
+      return { count: state.count + 1 };
+    case 'decrement':
+      return { count: state.count - 1 };
+    case 'reset':
+      return { count: initialState.count };
+    default:
+      throw new Error(`Aksi tidak dikenal: ${action.type}`);
+  }
+}
+
+// 2. Context untuk membagikan state & dispatch ke seluruh komponen
+const CounterContext = createContext();
+
+function CounterProvider({ children }) {
+  const [state, dispatch] = useReducer(counterReducer, initialState);
+  return (
+    <CounterContext.Provider value={{ state, dispatch }}>
+      {children}
+    </CounterContext.Provider>
+  );
+}
+
+function useCounter() {
+  return useContext(CounterContext);
+}
+
+// 3. Komponen tampilan angka
+function CountDisplay() {
+  const { state } = useCounter();
+  return <div className="count-display">{state.count}</div>;
+}
+
+// 4. Komponen tombol kontrol, termasuk fitur reset
+function CounterControls() {
+  const { dispatch } = useCounter();
+  return (
+    <>
+      <div className="btn-row">
+        <button onClick={() => dispatch({ type: 'decrement' })}>−</button>
+        <button onClick={() => dispatch({ type: 'increment' })}>+</button>
+      </div>
+      <div className="btn-row" style={{ marginTop: 14 }}>
+        <button className="reset" onClick={() => dispatch({ type: 'reset' })}>
+          Reset Counter
+        </button>
+      </div>
+    </>
+  );
+}
+
+function App() {
+  return (
+    <CounterProvider>
+      <div className="app">
+        <h1>Latihan 3: Counter + Context + useReducer</h1>
+        <p className="desc">
+          State counter dikelola dengan useReducer di dalam Context, sehingga
+          setiap komponen bisa dispatch aksi (increment, decrement, reset)
+          tanpa saling passing props.
+        </p>
+        <CountDisplay />
+        <CounterControls />
+        <div className="panel">
+          <strong>Aksi tersedia:</strong>
+          <div>increment — tambah 1</div>
+          <div>decrement — kurangi 1</div>
+          <div>reset — kembali ke 0</div>
+        </div>
+      </div>
+    </CounterProvider>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

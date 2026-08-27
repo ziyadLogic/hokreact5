@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Latihan 2: State Global Pengguna dengan Context API</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.development.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.development.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #f5f5f7;
+    color: #1c1c1e;
+  }
+  .app {
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 48px 24px;
+  }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p.desc { opacity: 0.65; font-size: 14px; margin: 0 0 24px; }
+  .navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #1c1c1e;
+    color: #fff;
+    padding: 12px 18px;
+    border-radius: 10px;
+    margin-bottom: 16px;
+    font-size: 14px;
+  }
+  .navbar .user-info { display: flex; align-items: center; gap: 8px; }
+  .avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: #ff9f0a;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 13px; color: #1c1c1e;
+  }
+  .panel {
+    background: #fff;
+    border: 1px solid #e0e0e5;
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .panel h2 { font-size: 15px; margin: 0 0 8px; }
+  .panel p { font-size: 14px; margin: 4px 0; }
+  input {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid #d0d0d5;
+    font-size: 14px;
+    margin-bottom: 10px;
+  }
+  button {
+    font-size: 14px;
+    padding: 9px 16px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-weight: 600;
+    background: #1c1c1e;
+    color: #fff;
+  }
+  button.secondary {
+    background: transparent;
+    color: #1c1c1e;
+    border: 1px solid #d0d0d5;
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { createContext, useContext, useState } = React;
+
+// 1. Context untuk menyimpan state pengguna yang sedang login
+const UserContext = createContext();
+
+function UserProvider({ children }) {
+  const [user, setUser] = useState(null); // null = belum login
+
+  const login = (name) => {
+    setUser({ name, initial: name.charAt(0).toUpperCase() });
+  };
+  const logout = () => setUser(null);
+
+  return (
+    <UserContext.Provider value={{ user, login, logout }}>
+      {children}
+    </UserContext.Provider>
+  );
+}
+
+function useUser() {
+  return useContext(UserContext);
+}
+
+// 2. Navbar menampilkan info user dari context (tanpa props)
+function Navbar() {
+  const { user, logout } = useUser();
+  return (
+    <div className="navbar">
+      <strong>Aplikasi Saya</strong>
+      {user ? (
+        <div className="user-info">
+          <div className="avatar">{user.initial}</div>
+          <span>{user.name}</span>
+          <button className="secondary" style={{ color: '#fff', borderColor: '#555' }} onClick={logout}>
+            Keluar
+          </button>
+        </div>
+      ) : (
+        <span style={{ opacity: 0.6 }}>Belum login</span>
+      )}
+    </div>
+  );
+}
+
+// 3. Komponen form login
+function LoginForm() {
+  const { user, login } = useUser();
+  const [name, setName] = useState('');
+
+  if (user) return null;
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (name.trim()) login(name.trim());
+  };
+
+  return (
+    <div className="panel">
+      <h2>Login</h2>
+      <form onSubmit={handleSubmit}>
+        <input
+          type="text"
+          placeholder="Masukkan nama Anda"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+        <button type="submit">Masuk</button>
+      </form>
+    </div>
+  );
+}
+
+// 4. Komponen lain di posisi berbeda yang juga membaca context yang sama
+function ProfileCard() {
+  const { user } = useUser();
+  return (
+    <div className="panel">
+      <h2>Profil</h2>
+      {user ? (
+        <>
+          <p>Nama: <strong>{user.name}</strong></p>
+          <p>Status: Sedang login</p>
+        </>
+      ) : (
+        <p>Silakan login untuk melihat profil Anda.</p>
+      )}
+    </div>
+  );
+}
+
+function Sidebar() {
+  const { user } = useUser();
+  return (
+    <div className="panel">
+      <h2>Sambutan</h2>
+      <p>{user ? `Halo, ${user.name}! Senang bertemu Anda.` : 'Halo, Tamu! Silakan login terlebih dahulu.'}</p>
+    </div>
+  );
+}
+
+function App() {
+  return (
+    <UserProvider>
+      <div className="app">
+        <h1>Latihan 2: State Global Pengguna</h1>
+        <p className="desc">
+          Status login pengguna disimpan sekali di Context, lalu dibaca oleh
+          Navbar, ProfileCard, dan Sidebar tanpa saling meneruskan props.
+        </p>
+        <Navbar />
+        <LoginForm />
+        <ProfileCard />
+        <Sidebar />
+      </div>
+    </UserProvider>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
